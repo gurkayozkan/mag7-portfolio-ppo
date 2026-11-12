@@ -1,2 +1,4 @@
 # Preserve the original CSV bytes so the notebook's data hashes match on every OS.
 /data/weekly_adjusted_*.csv -text
+/data/model2_weekly_inputs.csv -text
+/data/model3_weekly_margin.csv -text
