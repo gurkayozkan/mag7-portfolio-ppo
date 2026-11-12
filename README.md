@@ -12,8 +12,11 @@ Her hisse için son 12 haftanın getirisi ve volatilitesi ile mevcut portföy a�
 
 1. Repoyu klonla ve klasörü VS Code’da aç. Python ve Jupyter eklentilerini kullan.
 2. Notebook’ta seçeceğin Python ortamının terminalinde `python -m pip install -r requirements.txt` komutunu çalıştır. Kayıtlı deney Python 3.13.9 ile çalıştırıldı.
-3. `data/` klasörüne AAPL, MSFT, AMZN, GOOGL, META, NVDA ve TSLA için birer `weekly_adjusted_<TICKER>.csv` yerleştir. Ham CSV’ler yerelde tutulur. Bu biçimde CSV almak için `TIME_SERIES_WEEKLY_ADJUSTED` uç noktasını ve `datatype=csv` seçeneğini kullan. Dosyaların 2014–2025 dönemini kapsaması, `timestamp` ve `adjusted close` sütunlarını içermesi gerekir. Yeni indirilen veriler sağlayıcının düzeltmeleri nedeniyle kayıtlı veriyle farklılaşabilir. [Alpha Vantage API dokümantasyonu](https://www.alphavantage.co/documentation/#weeklyadj)
-4. `BASLANGIC.ipynb` dosyasını aç, aynı Python ortamını kernel olarak seç ve **Run All** ile çalıştır. Varsayılan ayar 15 eğitim yapar. İlk inceleme için ilk kod hücresinde `SEEDS = [0]` kullanabilirsin.
+3. `BASLANGIC.ipynb` dosyasını aç, aynı Python ortamını kernel olarak seç ve **Run All** ile çalıştır. Notebook, repoyla gelen CSV’leri `data/` klasöründen okur. Varsayılan ayar 15 eğitim yapar. İlk inceleme için ilk kod hücresinde `SEEDS = [0]` kullanabilirsin.
+
+## Model 1 verisi
+
+[`data/`](data/) klasörü AAPL, MSFT, AMZN, GOOGL, META, NVDA ve TSLA için kayıtlı deneyde kullanılan haftalık fiyat CSV’lerini içerir. Notebook dosyalardaki `timestamp` ve `adjusted close` sütunlarını okur ve 2014–2025 dönemini kullanır. CSV’lerin SHA-256 değerleri notebook’un kayıtlı deney bilgilerindedir. [Alpha Vantage haftalık düzeltilmiş veri formatı](https://www.alphavantage.co/documentation/#weeklyadj)
 
 ## Sıradaki deneyler
 
