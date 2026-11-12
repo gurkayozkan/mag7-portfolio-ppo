@@ -2,3 +2,4 @@
 /data/weekly_adjusted_*.csv -text
 /data/model2_weekly_inputs.csv -text
 /data/model3_weekly_margin.csv -text
+/data/model3_forward_inputs.csv -text

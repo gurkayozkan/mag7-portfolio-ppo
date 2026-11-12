@@ -21,6 +21,8 @@ REVENUE_TAGS = (
 )
 FIRST_WEEK = "2015-01-01"
 LAST_WEEK = "2025-12-31"
+FORWARD_START = "2026-01-02"
+FORWARD_END = "2026-11-06"
 SEC_CIKS = {
     "AAPL": 320193, "MSFT": 789019, "AMZN": 1018724, "GOOGL": 1652044,
     "GOOG_legacy": 1288776, "META": 1326801, "NVDA": 1045810, "TSLA": 1318605,
@@ -35,7 +37,7 @@ def fetch(url, data=None, headers=None):
     return response.content
 
 
-def download_alfred(raw_dir, series, first_observation):
+def download_alfred(raw_dir, series, first_observation, first_vintage="2014-11-01", last_week=LAST_WEEK):
     """Submit the public ALFRED vintage download form."""
     url = f"https://alfred.stlouisfed.org/series/downloaddata?seid={series}"
     html = fetch(url).decode("utf-8")
@@ -44,12 +46,16 @@ def download_alfred(raw_dir, series, first_observation):
         raise ValueError(f"Could not find the {series} vintage list.")
     vintages = [
         day for day in re.findall(r'<option value="(\d{4}-\d{2}-\d{2})"', options.group())
-        if "2014-11-01" <= day <= LAST_WEEK
+        if first_vintage <= day <= last_week
     ]
     if not vintages:
         raise ValueError(f"No {series} vintages for the study dates.")
+    last_observation = re.search(r'id="form_obs_end_date"[^>]*value="(\d{4}-\d{2}-\d{2})"', html)
+    if last_observation is None:
+        raise ValueError(f"Could not read the last observation date for {series}.")
     form = {
-        "form[units]": "lin", "form[obs_start_date]": first_observation, "form[obs_end_date]": LAST_WEEK,
+        "form[units]": "lin", "form[obs_start_date]": first_observation,
+        "form[obs_end_date]": min(last_week, last_observation.group(1)),
         "form[selected_vintage_dates][]": vintages, "form[entered_vintage_dates]": "",
         "form[file_type]": "2", "form[file_format]": "csv", "form[download_data]": "",
     }
@@ -62,11 +68,17 @@ def download_alfred(raw_dir, series, first_observation):
     (raw_dir / VINTAGE_FILES[series]).write_bytes(payload)
 
 
-def download_inputs(raw_dir):
+def download_inputs(raw_dir, forward=False):
     raw_dir.mkdir(parents=True, exist_ok=True)
-    download_alfred(raw_dir, "INDPRO", "2013-01-01")
-    download_alfred(raw_dir, "NFCI", "2014-10-01")
-    dfii10_url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10&cosd=2014-01-01&coed={LAST_WEEK}"
+    if forward:
+        download_alfred(raw_dir, "INDPRO", "2024-01-01", "2025-11-01", FORWARD_END)
+        download_alfred(raw_dir, "NFCI", "2025-10-01", "2025-11-01", FORWARD_END)
+        rate_start, rate_end = "2025-10-01", FORWARD_END
+    else:
+        download_alfred(raw_dir, "INDPRO", "2013-01-01")
+        download_alfred(raw_dir, "NFCI", "2014-10-01")
+        rate_start, rate_end = "2014-01-01", LAST_WEEK
+    dfii10_url = f"https://fred.stlouisfed.org/graph/fredgraph.csv?id=DFII10&cosd={rate_start}&coed={rate_end}"
     (raw_dir / "dfii10.csv").write_bytes(fetch(dfii10_url))
     download_company_facts(raw_dir)
 
@@ -99,7 +111,7 @@ def latest_vintage_values(path, series):
     return pd.DataFrame(releases)
 
 
-def read_financial_facts(raw_dir, symbol, tags):
+def read_financial_facts(raw_dir, symbol, tags, last_week):
     """Read company-wide US GAAP facts from periodic SEC filings."""
     files = [raw_dir / f"sec_{symbol}.json"]
     if symbol == "GOOGL":
@@ -117,7 +129,7 @@ def read_financial_facts(raw_dir, symbol, tags):
         frame[column] = pd.to_datetime(frame[column])
     frame["days"] = (frame["end"] - frame["start"]).dt.days + 1
     # Keep completed periods with filings available within the study window.
-    return frame.loc[(frame["filed"] <= LAST_WEEK) & (frame["end"] < frame["filed"])]
+    return frame.loc[(frame["filed"] <= last_week) & (frame["end"] < frame["filed"])]
 
 
 def amount_for_span(facts, min_days, max_days, required=True):
@@ -131,9 +143,9 @@ def amount_for_span(facts, min_days, max_days, required=True):
     return int(preferred["val"].iloc[0])
 
 
-def quarterly_financial_flow(raw_dir, symbol, tags):
+def quarterly_financial_flow(raw_dir, symbol, tags, last_week=LAST_WEEK):
     """Read first-filed quarterly amounts for an income statement item."""
-    facts = read_financial_facts(raw_dir, symbol, tags)
+    facts = read_financial_facts(raw_dir, symbol, tags, last_week)
     reports = []
     for accession, report in facts.groupby("accn"):
         period_end = report["end"].max()
@@ -166,8 +178,8 @@ def quarterly_financial_flow(raw_dir, symbol, tags):
     return history.dropna(subset=["ttm", "ttm_year_ago"])
 
 
-def quarterly_revenue(raw_dir, symbol):
-    revenue = quarterly_financial_flow(raw_dir, symbol, REVENUE_TAGS)
+def quarterly_revenue(raw_dir, symbol, last_week=LAST_WEEK):
+    revenue = quarterly_financial_flow(raw_dir, symbol, REVENUE_TAGS, last_week)
     assert (revenue["quarter"] > 0).all(), symbol
     return revenue
 
@@ -185,10 +197,10 @@ def attach_asof(weeks, releases, date_column, rename):
     return paired
 
 
-def build_weekly_inputs(data_dir, raw_dir):
+def build_weekly_inputs(data_dir, raw_dir, first_week=FIRST_WEEK, last_week=LAST_WEEK):
     prices = pd.read_csv(data_dir / "weekly_adjusted_AAPL.csv", parse_dates=["timestamp"])
     weeks = pd.DatetimeIndex(prices["timestamp"], name="date").sort_values()
-    weeks = weeks[(weeks >= FIRST_WEEK) & (weeks <= LAST_WEEK)]
+    weeks = weeks[(weeks >= first_week) & (weeks <= last_week)]
     assert weeks.is_unique
 
     indpro = latest_vintage_values(raw_dir / VINTAGE_FILES["INDPRO"], "INDPRO")
@@ -208,7 +220,7 @@ def build_weekly_inputs(data_dir, raw_dir):
     weekly = weekly.join(four_weeks_earlier)
 
     for symbol in SYMBOLS:
-        revenue = quarterly_revenue(raw_dir, symbol)
+        revenue = quarterly_revenue(raw_dir, symbol, last_week)
         columns = ["filed", "period_end", "accession", "ttm", "ttm_year_ago"]
         released = revenue[columns].rename(columns={"filed": "available"})
         company = attach_asof(weeks, released, f"{symbol}_filing_date", {
@@ -223,10 +235,15 @@ def build_weekly_inputs(data_dir, raw_dir):
 
 def build_weekly_margin(data_dir, raw_dir):
     model2 = pd.read_csv(data_dir / "model2_weekly_inputs.csv", index_col="date", parse_dates=True)
+    return align_weekly_margin(model2, raw_dir, LAST_WEEK)
+
+
+def align_weekly_margin(weekly_revenue, raw_dir, last_week):
+    model2 = weekly_revenue
     weekly = pd.DataFrame(index=model2.index)
     for symbol in SYMBOLS:
-        revenue = quarterly_revenue(raw_dir, symbol).set_index("period_end")
-        operating = quarterly_financial_flow(raw_dir, symbol, ("OperatingIncomeLoss",)).set_index("period_end")
+        revenue = quarterly_revenue(raw_dir, symbol, last_week).set_index("period_end")
+        operating = quarterly_financial_flow(raw_dir, symbol, ("OperatingIncomeLoss",), last_week).set_index("period_end")
         filings = revenue[["filed", "ttm", "ttm_year_ago"]].join(
             operating[["filed", "accession", "ttm", "ttm_year_ago"]], how="inner", rsuffix="_operating",
         )
@@ -282,11 +299,19 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("raw_dir", type=Path, help="Directory containing the FRED, ALFRED and SEC downloads.")
     parser.add_argument("--download", action="store_true", help="Refresh the public source downloads first.")
-    parser.add_argument("--margin", action="store_true", help="Build the Model 3 operating margin inputs.")
-    parser.add_argument("--eps-snapshots", type=Path, help="Build EPS revisions from a licensed snapshot CSV.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--margin", action="store_true", help="Build the Model 3 operating margin inputs.")
+    mode.add_argument("--forward", action="store_true", help="Build the fixed 2026 forward-test inputs.")
+    mode.add_argument("--eps-snapshots", type=Path, help="Build EPS revisions from a licensed snapshot CSV.")
     args = parser.parse_args()
     data_dir = Path(__file__).resolve().parent
-    if args.eps_snapshots:
+    if args.forward:
+        if args.download:
+            download_inputs(args.raw_dir, forward=True)
+        weekly = build_weekly_inputs(data_dir, args.raw_dir, FORWARD_START, FORWARD_END)
+        data = weekly.join(align_weekly_margin(weekly, args.raw_dir, FORWARD_END))
+        output = data_dir / "model3_forward_inputs.csv"
+    elif args.eps_snapshots:
         data = build_weekly_eps_revisions(data_dir, args.eps_snapshots)
         output = data_dir / "model3_weekly_eps.csv"
     elif args.margin:

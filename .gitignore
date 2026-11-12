@@ -3,6 +3,7 @@
 /data/*
 !/data/model2_weekly_inputs.csv
 !/data/model3_weekly_margin.csv
+!/data/model3_forward_inputs.csv
 !/data/prepare_model2_data.py
 .ipynb_checkpoints/
 __pycache__/

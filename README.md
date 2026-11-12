@@ -31,3 +31,7 @@ Notebook’un 19–23. bölümleri Model 1-B’yi iki modelle karşılaştırır
 [`model3_weekly_margin.csv`](data/model3_weekly_margin.csv) şirketlerin faaliyet kârı toplamlarını ve bilgi erişim tarihlerini içerir. SEC verisinden yeniden üretmek için `python data/prepare_model2_data.py data/.model3-raw --margin --download` komutunu kullan.
 
 EPS revizyonu için 2014 sonundan başlayarak yedi hissenin tarihli yıllık tahmin arşivi gerekir. Böyle bir arşiv varsa, aynı hisse bölünmesi bazındaki konsensüsleri `ticker,as_of_date,fiscal_period_end,consensus_eps` sütunlarıyla dışa aktar. Yıl değişimlerinde aynı mali yıla ait iki tahmin bulunabilmesi için ileri mali yılları da dışa aktarıma dahil et. Haftalık girdiyi `python data/prepare_model2_data.py data/.model3-raw --eps-snapshots <dosya.csv>` komutuyla üret. Notebook bu girdi mevcut olduğunda EPS karşılaştırmasını ekler.
+
+## İleri dönem testi
+
+28–29. bölümlerde validation ortalama Sharpe’ı en yüksek PPO kurulumu, 2 Ocak–6 Kasım 2026 döneminde üç benchmark ile karşılaştırılır. Aynı beş seed’in ileri dönem ağırlık kararları SHAP ile açıklanır. Yayımlanma tarihleriyle eşleştirilmiş girdiler [`model3_forward_inputs.csv`](data/model3_forward_inputs.csv) dosyasındadır. Veriyi yeniden üretmek için `python data/prepare_model2_data.py data/.forward-raw --forward --download` komutunu kullan.
