@@ -4,6 +4,12 @@ Financial Engineering graduation project. Our question is whether a long-only we
 
 **Start with [the executed notebook](Mag7_PPO.ipynb).** Section 6 compares the policies, section 8 covers uncertainty and sections 9–10 explain the actual trades. [The protocol](PROTOCOL.md) records the design before these revised runs. The full evidence is retrospective, including the 2026 replay.
 
+**Read [the six-page English report](output/pdf/Mag7_PPO_Report.pdf)** or [edit the LaTeX source](output/pdf/Mag7_PPO_Report.tex). The source builds with XeLaTeX or Tectonic using TeX Gyre Heros. All charts in the report are embedded in the source.
+
+## Main finding
+
+The validation-selected Macro ensemble earned 145.37% net from 20 October 2023 to 26 December 2025. The original seed-0 policy earned 127.17%, equal weight 135.64% and momentum 155.87%. The Sharpe gap against equal weight was +0.061 with a paired four-week block bootstrap interval of [?0.013, +0.129]. This leaves the long-run advantage uncertain. The 2026 replay covers 2 January to 6 November only.
+
 ## Run the experiment
 
 1. Clone the repository, open its root in VS Code and select the Python environment you will use as your Jupyter kernel. The recorded run used Python 3.13.9 on CPU.

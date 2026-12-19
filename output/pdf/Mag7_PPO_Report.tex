@@ -1,0 +1,192 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[left=19mm,right=19mm,top=18mm,bottom=20mm]{geometry}
+\usepackage{fontspec}
+\setmainfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,ItalicFont=texgyreheros-italic.otf]
+\usepackage{xcolor,tabularx,array,fancyhdr,hyperref}
+\definecolor{ink}{HTML}{142E44}
+\definecolor{ocean}{HTML}{006F70}
+\definecolor{slate}{HTML}{4D6477}
+\definecolor{mist}{HTML}{E9F4F2}
+\definecolor{rust}{HTML}{AB4A30}
+\definecolor{line}{HTML}{B9D1D2}
+\hypersetup{colorlinks=true,urlcolor=ocean,pdftitle={What did PPO learn? | Magnificent Seven portfolio study}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.26}
+\pagestyle{fancy}\fancyhf{}
+\setlength{\footskip}{25pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancyfoot[L]{\fontsize{8}{10}\selectfont\color{slate}FINANCIAL ENGINEERING\hspace{10pt}/\hspace{10pt}GRADUATION PROJECT\hspace{10pt}/\hspace{10pt}20 DEC 2026}
+\fancyfoot[R]{\fontsize{8}{10}\selectfont\bfseries\color{ocean}MAG 7\hspace{12pt}\thepage\enspace / \enspace 6}
+\newcommand{\topline}[2]{{\fontsize{9.4}{12.5}\selectfont\bfseries\color{ocean}#1\hfill MAGNIFICENT SEVEN}\par
+{\color{line}\rule{\linewidth}{0.8pt}}\par
+{\fontsize{25}{29}\selectfont\bfseries\color{ink}#2\par}\vspace{3pt}}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\fontsize{14}{17}\selectfont\bfseries\color{ocean}#1\par}\vspace{1pt}}
+\newcommand{\note}[1]{\par{\fontsize{9.4}{12.5}\selectfont\color{slate}#1\par}}
+\newcommand{\boxnote}[1]{\par\noindent\colorbox{mist}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\vspace{5pt}\hspace{7pt}\begin{minipage}{\dimexpr\linewidth-14pt\relax}\fontsize{11}{15}\selectfont\color{ink}#1\end{minipage}\vspace{6pt}}}\par}
+\newcommand{\barval}[2]{\textcolor{#1}{\rule{#2mm}{7pt}}}
+\newcommand{\shortline}{\par{\color{line}\rule{\linewidth}{0.6pt}}\par}
+\newcommand{\smalltab}{\fontsize{10.1}{13}\selectfont}
+\newcommand{\gap}{\vspace{3pt}}
+\begin{document}
+\fontsize{11.2}{15.6}\selectfont\color{ink}\raggedright
+
+\topline{01\quad / \quad EXECUTIVE SUMMARY}{What did PPO learn?}
+{\fontsize{14}{19}\selectfont\color{slate}A weekly portfolio study of seven US stocks, with a matched test of the original policy and an explanation of the revised model's trades.\par}
+\boxnote{\textbf{The revised policy did better in this sample.} From 20 October 2023 to 26 December 2025, it turned \$100 into \$245.37 after estimated fees. The original policy ended at \$227.17 and equal weight at \$235.64. The statistical evidence is too weak to conclude that the edge will persist.}
+\sub{How much did each strategy earn?}
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}Xlrrr@{}}
+\textbf{Strategy} & \textbf{Cumulative net gain} & \textbf{Return} & \textbf{Sharpe} & \textbf{Worst fall}\\ \hline
+Momentum & \barval{slate}{46.76} & 155.87\% & 1.633 & −34.29\%\\
+\textbf{Macro PPO} & \barval{ocean}{43.61} & \textbf{145.37\%} & \textbf{1.779} & \textbf{−25.59\%}\\
+Equal weight & \barval{slate}{40.69} & 135.64\% & 1.719 & −26.22\%\\
+Buy and hold & \barval{slate}{39.92} & 133.08\% & 1.630 & −28.07\%\\
+Original PPO & \barval{slate}{38.15} & 127.17\% & 1.696 & −25.31\%\\
+\end{tabularx}}
+\note{All five strategies used the same 114 weeks. Equal weight rebalances weekly. Buy and hold keeps the initial shares. Momentum uses the top three trailing 12-week returns. Sharpe is the weekly mean divided by weekly volatility and multiplied by the square root of 52, assuming a zero cash rate. Worst fall means the largest peak-to-trough loss. Bars start at zero. Differences in the text use unrounded values.}
+\sub{How we chose the policy}
+We kept the team's reward and trading rules. We trained five versions of each candidate and averaged their proposed allocations. We selected the information set using historical validation. The winning model, \textbf{Macro}, uses 12-week returns, volatility, three economic indicators and current portfolio weights.
+
+Macro earned \textbf{18.20 percentage points} more than the original single-seed policy and \textbf{9.73 points} more than equal weight. The momentum rule held the three recent winners. It earned the most, but its worst fall was nearly nine points deeper than Macro's. A higher Sharpe ratio can therefore coexist with a lower final balance.
+\sub{What changed the decisions?}
+Recent returns moved the weights most, followed by volatility. The macro indicators made smaller adjustments. Sales growth strongly influenced the original policy, yet adding the company data did not improve this experiment's results. The distinction between relying on information and profiting from it is central to the study.
+\shortline
+\note{\textbf{Reading guide}\quad Page 2 follows a weekly trade. Page 3 explains the data. Page 4 separates model changes. Page 5 connects SHAP to the realized return. Page 6 assesses uncertainty and the 2026 replay.}
+\note{The study is retrospective. The team had inspected all periods before this revision. The analysis measures historical behavior and provides no guarantee of future investment performance.}
+\newpage
+
+\topline{02\quad / \quad HOW THE POLICY LEARNS}{One decision, three closing dates}
+The agent divides an already invested USD 1 million among Apple, Microsoft, Amazon, Alphabet, Meta, Nvidia and Tesla. It starts with one seventh in each company. It can change the mix each week, with no cash position, borrowing or short sales.
+\sub{What does PPO learn?}
+The actor is a small neural network. It looks at the signals and current holdings and produces seven scores. We clip each score to the range from −1 to 1, multiply by three, then apply softmax. This makes all seven weights positive and their sum one. If all scores match, each company gets 14.29\%.
+
+During training, the actor tries different allocations. A second network, the critic, estimates the future reward from the current observation. An outcome above that estimate can make a similar action more likely. PPO's clipped objective limits the incentive for a single large policy update. The output we use is an allocation, with no separate forecast of next week's price.
+\sub{Follow one order}
+\begin{tabularx}{\linewidth}{@{}p{24mm}X@{}}
+\textbf{20 Oct 2023} & After the close, read the information then available and submit a target. The existing shares still earn the coming week's return.\\
+\textbf{27 Oct 2023} & Apply the order at the next close. Price changes have shifted the old weights. Pay fees on the actual purchases and sales.\\
+\textbf{3 Nov 2023} & The allocation chosen two weeks ago has earned its first weekly return. The next scheduled rebalance can now take effect.\\
+\end{tabularx}
+\boxnote{\textbf{What counts as a good week?} If net wealth rises from \$1,000 to \$1,010, the reward is ln(1,010 / 1,000), about 0.00995. These weekly rewards add to the log of final wealth divided by initial wealth. Fees have already been deducted.}
+\sub{How much does trading cost?}
+The baseline charge is 10 basis points, or 0.10\%, on each dollar bought and sold. Buying \$10,000 and selling \$10,000 costs \$20. To pay the fee, the simulator solves for how much wealth remains before applying the target. It cancels the final order because there is no subsequent holding week. Starting positions and terminal liquidation incur no fee.
+\sub{Why five policies?}
+Each seed changes network initialization and training randomness. All five start equally invested. At evaluation they see the same portfolio and propose five allocations. We average those weights and execute one order. For example, Apple targets of 10, 12, 14, 16 and 18\% lead to a single 14\% target.
+\note{Both networks use two 32-unit tanh layers. The learning rate is 0.0003, discount 1, GAE parameter 0.95, clipping 0.2 and entropy coefficient 0.01. Each 64-step rollout uses five update epochs and batches of 32. Eight approximate passes give 3,712 training steps on the main split. Replaying history adds no new weeks.}
+\newpage
+
+\topline{03\quad / \quad RESEARCH DESIGN}{What information is worth adding?}
+\textbf{The comparison starts with prices.} Each stock contributes its cumulative 12-week return and the annualized sample volatility of 12 weekly returns. For example, Apple rose 15.18\% over the 12 weeks ending 9 January 2015. Its annualized volatility was 26.01\%. One number describes the change in price, the other the variability along the way.
+\sub{Four competing information sets}
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}l r X@{}}
+\textbf{Policy} & \textbf{Active inputs} & \textbf{What the next group asks}\\ \hline
+Market & 21 & Do recent returns and volatility, plus seven current weights, give useful information about how to allocate?\\
+Macro & 24 & Do industrial production growth, the four-week change in the 10-year real yield and broad financial conditions (NFCI) help identify the market environment?\\
+Full & 38 & Do the seven firms' revenue growth rates and changes in operating margin help distinguish growth from profitability?\\
+Relative & 45 & Does each stock's four-week return relative to the seven-stock mean identify recent leaders beyond the 12-week signal?\\
+\end{tabularx}}
+Each row keeps the previous inputs. Reported sales and operating profits use four quarters compared with the previous four. If sales grow from 100 to 120 while the margin falls from 25\% to 20\%, operating profit falls from 25 to 24. The two signals can therefore disagree.
+\sub{What do the macro indicators represent?}
+Industrial production growth tracks real activity. Rising real yields can lower the present value of future earnings if expected cash flows stay unchanged. NFCI captures funding and credit conditions, risk and leverage. These are plausible mechanisms. The model cannot identify which one caused a particular stock return.
+\sub{Which weeks could the model see?}
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}p{32mm}X@{}}
+\textbf{2014 to 2019} & Use 2014 for rolling windows. Begin fitting in 2015.\\
+\textbf{2020 to Oct 2023} & Refit once per year on all earlier years. Carry wealth and shares across the four validation folds. Rank candidates by the Sharpe ratio of the 197 weekly returns combined.\\
+\textbf{Oct 2023 to 2025} & Refit through 13 October 2023. Freeze the policies and compare all candidates on the original 114 weekly returns.\\
+\textbf{2026 replay} & Keep the selected inputs. Refit through 2025, then compare on the 44 returns from 2 January through 6 November 2026.\\
+\end{tabularx}}
+\boxnote{\textbf{How we protect timing.} At every fit, the scaling mean and standard deviation come only from training weeks. Economic releases and SEC filings must predate the decision day. For real yields, the next observed quotation day approximates availability.}
+\note{Omitted standardized columns are fixed at zero in a common 38-input network. Relative starts with seven extra zero-weight columns. This preserves common initial weights and sampling states across candidates. The comparison adds revenue and margin together, so it cannot separate their individual investment value.}
+\newpage
+
+\topline{04\quad / \quad MATCHED COMPARISONS}{Where did the improvement come from?}
+A change in performance can come from how we combine policies or from what they see. To separate these effects, keep training dates, the weekly reward, trading costs and the comparison dates fixed. Change one design choice at a time.
+\sub{Validation selected Macro}
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+&\multicolumn{2}{c}{\textbf{Validation}} & \multicolumn{2}{c}{\textbf{Main comparison}}\\
+\textbf{PPO inputs} & \textbf{Net return} & \textbf{Sharpe} & \textbf{Net return} & \textbf{Sharpe}\\ \hline
+Market & 228.305\% & 1.136 & 143.450\% & 1.778\\
+\textbf{Macro} & \textbf{241.758\%} & \textbf{1.158} & \textbf{145.368\%} & \textbf{1.779}\\
+Full & 221.216\% & 1.122 & 129.415\% & 1.695\\
+Relative & 221.573\% & 1.122 & 128.189\% & 1.681\\ \hline
+Equal weight & 229.685\% & 1.135 & 135.643\% & 1.719\\
+\end{tabularx}}
+\note{These are cumulative returns. Compare rows within a period. Validation covers 197 weeks and the main comparison covers 114. The highest validation Sharpe among PPO policies determined the selection.}
+\sub{Three changes worth separating}
+\textbf{Averaging targets.} Keeping the Full inputs, replacing seed 0 with the five-policy vote lifted cumulative return by 2.25 percentage points. Sharpe barely changed. Weekly trading fell from 6.23\% to 3.42\% of portfolio value. Different policies sometimes offset each other's proposed trades.
+
+\textbf{Changing information.} Macro gained 1.92 points over Market on the main dates. Their Sharpe ratios were almost identical. Adding sales and margin to Macro reduced the realized return by 15.95 points. Adding relative performance to Full reduced it by a further 1.23 points. These are comparisons of retrained models within one sample.
+
+\textbf{Sensitivity to the seed.} The five individual Macro runs earned 148.62\%, 147.00\%, 151.31\%, 118.54\% and 154.60\%. Four beat equal weight. The portfolio we evaluated used all five policies, including the weakest. It earned 145.37\% by trading their average targets.
+\sub{Was it a concentrated bet?}
+Macro's largest single weight was 19.78\% in Apple, versus 24.99\% in Microsoft for the original. Macro averaged 6.88 effective stocks out of seven. Its weights were close to equal, although several businesses can still be exposed to the same economic shocks.
+\boxnote{\textbf{How stable was the validation lead?} In the 2020 fold, Macro earned 131.33\% versus 117.53\% for equal weight. It lagged in 2021, was virtually tied in the 2022 decline, and lagged in the partial 2023 fold. The aggregate lead depended heavily on 2020.}
+\note{In 2022, Macro lost 43.51\% and equal weight lost 43.53\% in the decision-year fold. With 100\% invested in only seven stocks, the policy had little room to escape a broad selloff. The original reward never directly penalized drawdowns.}
+\newpage
+
+\topline{05\quad / \quad INTERPRETATION}{What moved the portfolio?}
+\textbf{Start with Apple on 20 October 2023.} Across 12 training examples the fitted ensemble assigned Apple an average of 15.54\%. Its target for this order was 12.53\%. The target was about three percentage points below its reference. The actual starting weight was 14.29\%. The reference and the starting holding answer different questions.
+\sub{How to read the explanation}
+We switched six groups of information between the training examples and each decision. Exact SHAP compares all 64 combinations. It credits a group for the average difference it makes when added to different subsets. For all 113 executable orders, the reference plus these contributions recovered the weights used at the next close.
+
+\gap
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}Xrrr@{}}
+\textbf{Information group} & \textbf{First AAPL (pp)} & \textbf{Typical size (pp)} & \textbf{Gross gap (bp)}\\ \hline
+12-week stock returns & −2.183 & \barval{ocean}{19} 1.115 & +1.346\\
+12-week volatility & +0.499 & \barval{ocean}{13.25} 0.778 & +1.528\\
+Financial conditions & −0.775 & \barval{ocean}{3.41} 0.200 & +0.217\\
+Change in real yield & −0.513 & \barval{ocean}{2.51} 0.147 & +0.214\\
+Industrial production & −0.044 & \barval{ocean}{1.48} 0.087 & +0.098\\
+Current holdings & +0.010 & \barval{ocean}{0.16} 0.009 & +0.006\\ \hline
+Reference versus equal weight & & & +0.518\\
+\textbf{Average weekly gross gap} & & & \textbf{+3.927}\\
+\end{tabularx}}
+\note{The first column is signed. The second averages absolute weight changes across seven stocks and 113 decisions. For the third, each signed weight change is multiplied by the stock's return after execution, then summed across stocks and averaged across holding weeks. One basis point (bp) equals 0.01 percentage points (pp).}
+\boxnote{\textbf{Influence and payoff differ.} Returns moved weights most. Volatility accounted for a slightly larger share of the realized gross difference. If a stock gains 5\%, an extra two points of weight contribute 10 bp before fees. These are arithmetic contributions, so they do not add directly to the compound net return gap.}
+\sub{Did it simply buy recent winners?}
+When Apple's own trailing return was in its highest quarter of observations, the return group added 1.33 points to its weight on average, versus −0.32 in its lowest quarter. Nvidia showed the opposite pattern, −1.78 versus +0.83. The policy responded differently across firms. Each group contains the signals of all seven firms, so this comparison cannot isolate one stock's effect.
+
+\textbf{What did macro information do?} On the first order, the real-yield and financial conditions contributions together lowered Apple's target by 1.29 points relative to the reference. Those same signals could move weight toward another company. With no cash option, the agent must redistribute every dollar.
+\note{The supplied seed-0 policy relied most on revenue growth (2.04 pp). The selected policy has no active accounting inputs. The difference in rankings reflects that change in the information set. Group replacement may also create unusual combinations of correlated signals.}
+\newpage
+
+\topline{06\quad / \quad RELIABILITY}{How much should we trust the lead?}
+\textbf{The main estimate is positive but uncertain.} We sampled four-week stretches of returns 5,000 times, keeping strategies paired on the same dates. This preserves some short-term dependence. The intervals below cover the middle 95\% of the resampled gaps.
+
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}Xrr@{}}
+\textbf{Macro minus comparator, 2023–2025} & \textbf{Observed} & \textbf{95\% interval}\\ \hline
+Sharpe difference versus equal weight & +0.061 & [−0.013, +0.129]\\
+Sharpe difference versus original PPO & +0.084 & [−0.057, +0.226]\\
+Annual mean return gap versus equal weight & +1.91 pp & [−0.07, +3.82] pp\\
+Annual mean return gap versus original PPO & +3.77 pp & [−0.08, +7.84] pp\\
+\end{tabularx}}
+\note{A zero gap remains plausible. The annual mean gap is 52 times the weekly arithmetic mean difference. The main Sharpe interval also spans zero with two- and eight-week blocks. Resampling holds the trained policies fixed. It does not capture every source of model selection, training or regime uncertainty.}
+\sub{Did it work again in 2026?}
+Macro led equal weight by 3.13 percentage points in this short replay. The selected inputs stayed fixed. We retrained through 2025 and compared strategies over 44 weeks, from 2 January to 6 November 2026. The original specification is a new seed-0 fit on that same training history. The supplied notebook itself ended in 2025.
+
+{\smalltab
+\begin{tabularx}{\linewidth}{@{}Xrrrr@{}}
+\textbf{Strategy} & \textbf{Net return} & \textbf{Sharpe} & \textbf{Worst fall} & \textbf{Fees (USD)}\\ \hline
+\textbf{Macro PPO} & \textbf{8.34\%} & \textbf{0.516} & −15.48\% & 2,911\\
+Original specification & 5.24\% & 0.356 & −17.68\% & 4,722\\
+Equal weight & 5.22\% & 0.369 & −15.87\% & 1,286\\
+Buy and hold & 2.78\% & 0.253 & −16.27\% & 0\\
+Momentum & −13.47\% & −0.537 & −22.53\% & 20,645\\
+\end{tabularx}}
+\sub{What could go wrong?}
+\textbf{Costs.} On the main dates, raising the fee from zero to 25 bp reduced Macro's return from 146.735\% to 143.333\%. Equal weight fell from 136.364\% to 134.566\%. Actual spreads, taxes, market impact and fills could differ from our assumptions.
+
+\textbf{Selection.} Today's seven companies are a retrospective choice. A short replay cannot establish performance across new markets. The next informative check is to freeze the trading rule, log decisions prospectively and score them on a previously unseen period.
+\shortline
+\note{\textbf{Reproduce the study}\quad \href{https://github.com/gurkayozkan/mag7-portfolio-ppo/blob/89fbc16/PROTOCOL.md}{Dated protocol} \quad / \quad \href{https://github.com/gurkayozkan/mag7-portfolio-ppo/blob/f4937b2/Mag7_PPO.ipynb}{Executed notebook} \quad / \quad \href{https://github.com/gurkayozkan/mag7-portfolio-ppo/tree/f4937b2/data}{Data and preparation} \quad / \quad \href{https://github.com/gurkayozkan/mag7-portfolio-ppo/blob/38a3f4c/Mag7_PPO.ipynb}{Original reference}}
+\note{\textbf{Methods}\quad \href{https://arxiv.org/abs/1707.06347}{Schulman et al. (2017), PPO} \quad / \quad \href{https://arxiv.org/abs/1705.07874}{Lundberg and Lee (2017), SHAP} \quad / \quad \href{https://doi.org/10.1214/aos/1176347265}{Künsch (1989), block resampling} \quad / \quad \href{https://otexts.com/fpp3/tscv.html}{Hyndman and Athanasopoulos, time series validation}}
+\note{\textbf{Data}\quad Team weekly adjusted prices \quad / \quad \href{https://alfred.stlouisfed.org/}{ALFRED vintages} \quad / \quad \href{https://fred.stlouisfed.org/series/DFII10}{FRED real yield} \quad / \quad \href{https://www.chicagofed.org/research/data/nfci/current-data}{Chicago Fed NFCI} \quad / \quad \href{https://www.sec.gov/search-filings/edgar-application-programming-interfaces}{SEC EDGAR}}
+\end{document}
