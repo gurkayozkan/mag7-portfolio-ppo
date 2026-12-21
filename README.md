@@ -2,7 +2,7 @@
 
 **Can weekly rebalancing improve risk-adjusted returns after trading costs?** This study compares four Proximal Policy Optimization (PPO) policies on the Magnificent Seven. It then uses SHAP to explain how the selected policy allocated capital and which signals contributed to realized returns.
 
-[Open the executed notebook](Mag7_PPO.ipynb) · [Read the final report](docs/Mag7_Final_Report_LM_v7.pdf) · [Explore the results](#compare-strategies) · [Run the study](docs/setup.md) · [Understand the design](docs/method.md)
+[Open the executed notebook](Mag7_PPO.ipynb) · [Read the final report](docs/Mag7_PPO_Report.pdf) · [Explore the results](#compare-strategies) · [Run the study](docs/setup.md) · [Understand the design](docs/method.md)
 
 **Teni Demirer & Gürkay Özkan**<br>
 Boğaziçi University · MSc in Financial Engineering · Graduation project, December 2026<br>
