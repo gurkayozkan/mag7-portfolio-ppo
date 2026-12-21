@@ -1,9 +1,0 @@
-strategy,validation_sharpe,net_return_pct,sharpe,max_drawdown_pct
-Market PPO,1.136,143.45,1.778,-25.58
-Macro PPO,1.158,145.37,1.779,-25.59
-Full PPO,1.122,129.42,1.695,-26.01
-Relative PPO,1.122,128.19,1.681,-26.18
-"Original PPO, seed 0",,127.17,1.696,-25.31
-Equal weight,,135.64,1.719,-26.22
-Buy and hold,,133.08,1.630,-28.07
-Momentum,,155.87,1.633,-34.29
