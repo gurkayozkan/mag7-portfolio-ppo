@@ -1,0 +1,8 @@
+group,mean_absolute_shap_pp,gross_bp_per_week
+12-week return,1.115,1.346
+12-week volatility,0.778,1.528
+Financial conditions,0.200,0.217
+Real yield,0.147,0.214
+Industrial production,0.087,0.098
+Current weights,0.009,0.006
+Reference versus equal weight,,0.518

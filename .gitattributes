@@ -1,0 +1,4 @@
+*.ipynb -text
+data/*.csv -text
+data/*.py -text
+PROTOCOL.md -text
